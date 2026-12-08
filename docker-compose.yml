@@ -1,0 +1,15 @@
+services:
+  bot:
+    build: .
+    container_name: tg-circle-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    # На VPS за 1 vCPU хватит; если видео обрабатываются долго — подними лимиты
+    mem_limit: 512m
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
