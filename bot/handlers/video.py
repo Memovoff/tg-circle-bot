@@ -68,6 +68,9 @@ async def _convert(
                 workdir / "note.mp4",
                 size=config.note_size,
                 max_seconds=config.max_note_seconds,
+                crf=config.note_crf,
+                preset=config.note_preset,
+                max_fps=config.note_max_fps,
             )
 
             note_duration = int(min(duration, config.max_note_seconds)) if duration else None

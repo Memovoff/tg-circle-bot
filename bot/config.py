@@ -36,6 +36,9 @@ class Config:
     max_input_mb: int
     max_note_seconds: int
     note_size: int
+    note_crf: int
+    note_preset: str
+    note_max_fps: int
 
     tg_proxy: str
 
@@ -73,6 +76,9 @@ def load_config() -> Config:
         max_jobs=max(1, _env_int("MAX_JOBS", 2)),
         max_input_mb=max(1, _env_int("MAX_INPUT_MB", 20)),
         max_note_seconds=min(60, max(1, _env_int("MAX_NOTE_SECONDS", 60))),
-        note_size=384,
+        note_size=min(640, max(240, _env_int("NOTE_SIZE", 640))),
+        note_crf=min(30, max(14, _env_int("NOTE_CRF", 18))),
+        note_preset=_env("NOTE_PRESET", "medium"),
+        note_max_fps=min(60, max(0, _env_int("NOTE_MAX_FPS", 60))),
         tg_proxy=_env("TG_PROXY"),
     )

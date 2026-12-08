@@ -43,14 +43,14 @@ async def main() -> None:
         print(f"  source duration: {duration:.1f}s")
 
         print("[2/2] convert to video note...")
-        out = await video.to_video_note(src, workdir / "note.mp4", size=384, max_seconds=60)
+        out = await video.to_video_note(src, workdir / "note.mp4", size=640, max_seconds=60)
         info = await video._probe(out)  # noqa: SLF001 - internal call for the test
         stream = next(s for s in info["streams"] if s["codec_type"] == "video")
         print(
             f"  video note: {stream['width']}x{stream['height']}, "
             f"{float(info['format']['duration']):.1f}s, {out.stat().st_size / 1024:.0f} KB - ok"
         )
-        if (stream["width"], stream["height"]) != (384, 384):
+        if (stream["width"], stream["height"]) != (640, 640):
             raise RuntimeError("video note is not square")
         if float(info["format"]["duration"]) > 61:
             raise RuntimeError("video note is longer than 60 seconds")

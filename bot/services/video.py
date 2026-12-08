@@ -45,15 +45,22 @@ class VideoTools:
         src: Path,
         dst: Path,
         *,
-        size: int = 384,
+        size: int = 640,
         max_seconds: int = 60,
-        fps: int = 30,
+        crf: int = 20,
+        preset: str = "medium",
+        max_fps: int = 60,
     ) -> Path:
         """Центрированный квадрат size×size, до max_seconds, H.264/AAC — формат кружка."""
-        vf = (
-            f"scale={size}:{size}:force_original_aspect_ratio=increase,"
-            f"crop={size}:{size},fps={fps},setsar=1"
-        )
+        vf_parts = [
+            f"scale={size}:{size}:force_original_aspect_ratio=increase",
+            f"crop={size}:{size}",
+        ]
+        fps = await self._fps(src) if max_fps > 0 else 0.0
+        if fps and fps > max_fps:
+            vf_parts.append(f"fps={max_fps}")
+        vf_parts.append("setsar=1")
+
         args = [
             self.ffmpeg,
             "-hide_banner",
@@ -63,15 +70,15 @@ class VideoTools:
             "-map", "0:v:0",
             "-map", "0:a:0?",
             "-t", str(max_seconds),
-            "-vf", vf,
+            "-vf", ",".join(vf_parts),
             "-c:v", "libx264",
-            "-preset", "veryfast",
-            "-crf", "26",
+            "-preset", preset,
+            "-crf", str(crf),
             "-profile:v", "main",
-            "-level", "3.1",
+            "-level", "4.0",
             "-pix_fmt", "yuv420p",
             "-c:a", "aac",
-            "-b:a", "96k",
+            "-b:a", "128k",
             "-ac", "2",
             "-ar", "44100",
             "-movflags", "+faststart",
@@ -81,6 +88,22 @@ class VideoTools:
         if not dst.exists() or dst.stat().st_size == 0:
             raise FFmpegError("ffmpeg не создал выходной файл")
         return dst
+
+    async def _fps(self, src: Path) -> float:
+        try:
+            data = await self._probe(src)
+        except FFmpegError:
+            return 0.0
+        for stream in data.get("streams") or []:
+            if stream.get("codec_type") != "video":
+                continue
+            raw = stream.get("avg_frame_rate") or stream.get("r_frame_rate") or "0/1"
+            num, _, den = str(raw).partition("/")
+            try:
+                return float(num) / float(den or 1)
+            except (TypeError, ValueError, ZeroDivisionError):
+                return 0.0
+        return 0.0
 
     async def _probe(self, src: Path) -> dict:
         try:
